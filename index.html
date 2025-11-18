@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Parques Catastral - Juego Interactivo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+  :root {
+    --color-primario: #7c3aed;
+    --color-secundario: #5b21b6;
+    --color-acento: #06b6d4;
+    --color-texto: #0f172a;
+    --color-blanco: #fff;
+
+    --gradiente-cielo: linear-gradient(180deg, #dbeafe 0%, #bae6fd 100%);
+    --gradiente-parque: linear-gradient(180deg, #c7d2fe 0%, #a78bfa 100%);
+    --sombra-suave: 0 8px 30px rgba(0, 0, 0, 0.2);
+    --sombra-fuerte: 0 10px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", sans-serif;
+  }
+
+  body {
+    background: var(--gradiente-cielo);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--color-texto);
+  }
+
+  /* Fondo simple tipo parque */
+  .fondo-parque {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: radial-gradient(circle at bottom, #7c3aed 0%, #5b21b6 25%, #0f172a 70%);
+  }
+
+  /* Pantallas */
+  .pantalla {
+    display: none;
+    padding: 40px 20px;
+    min-height: 100vh;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .pantalla-activa {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .btn {
+    cursor: pointer;
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    transition: 0.25s;
+    box-shadow: var(--sombra-suave);
+  }
+
+  .btn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: var(--sombra-fuerte);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-primario {
+    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    color: var(--color-blanco);
+  }
+
+  .btn-secundario {
+    background: #e5e7eb;
+    color: #374151;
+  }
+
+  .btn-lg {
+    padding: 16px 34px;
+    font-size: 1.2rem;
+  }
+
+  .btn-sm {
+    padding: 8px 16px;
+    font-size: 0.9rem;
+  }
+
+  /* =========================
+     PANTALLA BIENVENIDA
+  ========================== */
+  .welcome-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+  }
+
+  .welcome-card {
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(15px);
+    border-radius: 30px;
+    padding: 30px;
+    width: 95%;
+    max-width: 1100px;
+    box-shadow: var(--sombra-fuerte);
+  }
+
+  .welcome-title {
+    text-align: center;
+    font-size: 2.6rem;
+    margin-bottom: 8px;
+    color: #6d28d9;
+    font-weight: 900;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.15);
+  }
+
+  .welcome-subtitle {
+    text-align: center;
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+    color: #5b21b6;
+  }
+
+  .welcome-layout {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+
+  .welcome-illustration {
+    flex: 1;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .personaje-portada {
+    width: 180px;
+    height: 230px;
+    border-radius: 25px;
+    background: var(--gradiente-parque);
+    box-shadow: var(--sombra-suave);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .welcome-info {
+    flex: 2;
+    min-width: 280px;
+  }
+
+  .welcome-text {
+    font-size: 1.05rem;
+    margin-bottom: 12px;
+  }
+
+  .welcome-list {
+    list-style: none;
+    margin-bottom: 15px;
+  }
+
+  .welcome-list li {
+    background: rgba(255,255,255,0.7);
+    padding: 8px 10px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+  }
+
+  .welcome-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 15px 0 20px;
+  }
+
+  .mode-pill {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 2px solid #7c3aed;
+    background: #ede9fe;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  /* =========================
+     SELECCIÓN PERSONAJE
+  ========================== */
+  .screen-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(14px);
+    border-radius: 26px;
+    padding: 25px;
+    box-shadow: var(--sombra-fuerte);
+  }
+
+  .screen-header {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+
+  .screen-header h2 {
+    font-size: 1.9rem;
+    color: #064e3b;
+    margin-bottom: 5px;
+  }
+
+  .screen-header p {
+    font-size: 1rem;
+    color: #374151;
+  }
+
+  .character-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 20px;
+  }
+
+  .character-card {
+    width: 280px;
+    background: rgba(255,255,255,0.85);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: var(--sombra-suave);
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+
+  .character-card:hover {
+    transform: translateY(-4px);
+    border-color: #7c3aed;
+  }
+
+  .selected-character {
+    border-color: #5b21b6;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.4);
+  }
+
+  .character-avatar {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 10px;
+    border-radius: 25px;
+    background: #f0fdf4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .character-avatar svg {
+    width: 80%;
+    height: 80%;
+  }
+
+  .character-info {
+    text-align: center;
+  }
+
+  .character-info h3 {
+    font-size: 1.3rem;
+    margin-bottom: 3px;
+  }
+
+  .character-info .role {
+    font-size: 0.95rem;
+    color: #7c3aed;
+    margin-bottom: 6px;
+  }
+
+  .character-info .desc {
+    font-size: 0.9rem;
+  }
+
+  .screen-footer {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* =========================
+     SELECCIÓN MODO
+  ========================== */
+  .modes-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  .mode-card {
+    width: 360px;
+    background: rgba(255,255,255,0.85);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: var(--sombra-suave);
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+
+  .mode-card:hover {
+    transform: translateY(-4px);
+    border-color: #7c3aed;
+  }
+
+  .selected-mode {
+    border-color: #5b21b6;
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.5);
+  }
+
+  .mode-header h3 {
+    font-size: 1.2rem;
+    margin-top: 5px;
+    margin-bottom: 4px;
+  }
+
+  .mode-chip {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 0.8rem;
+    border-radius: 999px;
+    background: #7c3aed;
+    color: white;
+    font-weight: 600;
+  }
+
+  .mode-subtitle {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin-bottom: 6px;
+  }
+
+  .mode-list {
+    font-size: 0.85rem;
+    margin-left: 15px;
+  }
+
+  .mode-list li {
+    margin-bottom: 4px;
+  }
+
+  /* =========================
+     PANTALLA DE JUEGO
+  ========================== */
+  .app-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.65);
+    border-radius: 26px;
+    padding: 20px;
+    box-shadow: var(--sombra-fuerte);
+  }
+
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+
+  .game-header h1 {
+    font-size: 1.8rem;
+    color: #6d28d9;
+  }
+
+  .game-header p {
+    font-size: 0.9rem;
+    color: #374151;
+  }
+
+  .game-main {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  .board-section {
+    flex: 1 1 420px;
+    background: rgba(255,255,255,0.9);
+    padding: 15px;
+    border-radius: 20px;
+    box-shadow: var(--sombra-suave);
+  }
+
+  .board-title {
+    font-size: 1.3rem;
+    color: #5b21b6;
+    margin-bottom: 3px;
+  }
+
+  .board-subtitle {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin-bottom: 10px;
+  }
+
+  .board-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 12px;
+  }
+
+  .board {
+    position: relative;
+    width: 480px;
+    height: 480px;
+    border-radius: 26px;
+    background: radial-gradient(circle at bottom, #7c3aed 0%, #5b21b6 40%, #052e16 90%);
+    box-shadow: var(--sombra-fuerte);
+    overflow: hidden;
+  }
+
+  .tile {
+    position: absolute;
+    width: 70px;
+    height: 70px;
+    border-radius: 18px;
+    border: 3px solid white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+    font-weight: bold;
+    box-shadow: var(--sombra-fuerte);
+    transition: 0.25s;
+  }
+
+  .tile:hover {
+    transform: scale(1.07) rotate(4deg);
+  }
+
+  .tile-inicio  { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+  .tile-normal  { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+  .tile-quiz    { background: linear-gradient(135deg, #f472b6, #ec4899); }
+  .tile-moneda  { background: linear-gradient(135deg, #818cf8, #6366f1); }
+  .tile-evento  { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+  .tile-meta    { background: linear-gradient(135deg, #34d399, #10b981); }
+
+  .side-panel {
+    flex: 0 0 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-card {
+    background: rgba(255,255,255,0.9);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--sombra-suave);
+  }
+
+  .personaje-panel {
+    text-align: center;
+  }
+
+  .personaje-display {
+    width: 100%;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .personaje-svg {
+    width: 200px;
+    height: 200px;
+    transition: transform 0.3s ease;
+  }
+
+  .dice-container {
+    text-align: center;
+  }
+
+  .dice {
+    width: 80px;
+    height: 80px;
+    margin: 10px auto;
+    border-radius: 16px;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    border: 3px solid #7c3aed;
+    box-shadow: var(--sombra-fuerte);
+    transition: transform 0.2s;
+  }
+
+  .dice-rolling {
+    animation: diceRoll 0.6s ease-in-out;
+  }
+
+  @keyframes diceRoll {
+    0% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(90deg) scale(1.1); }
+    50% { transform: rotate(180deg) scale(0.9); }
+    75% { transform: rotate(270deg) scale(1.1); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 8px;
+  }
+
+  .stat-item {
+    background: #f1f5f9;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-bottom: 3px;
+  }
+
+  .stat-value {
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: #0f172a;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+  }
+
+  .legend-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid white;
+  }
+
+  .legend-inicio { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+  .legend-normal { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+  .legend-quiz   { background: linear-gradient(135deg, #f472b6, #ec4899); }
+  .legend-moneda { background: linear-gradient(135deg, #818cf8, #6366f1); }
+  .legend-evento { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+  .legend-meta   { background: linear-gradient(135deg, #34d399, #10b981); }
+
+  /* Jugador pequeño */
+  .player {
+    width: 60px;
+    height: 60px;
+    position: absolute;
+    z-index: 10;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45));
+  }
+
+  .player.walking {
+    animation: caminar 0.4s steps(2) infinite;
+  }
+
+  .player.jumping {
+    animation: saltar 0.6s ease-out;
+  }
+
+  @keyframes caminar {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+    100% { transform: translateY(0); }
+  }
+
+  @keyframes saltar {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-20px) scale(1.05); }
+    80% { transform: translateY(0) scale(0.97); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* Personaje grande estados */
+  .personaje-happy {
+    animation: personajeFeliz 0.7s ease;
+  }
+
+  @keyframes personajeFeliz {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.06) rotate(2deg); }
+    100% { transform: scale(1); }
+  }
+
+  .personaje-sad {
+    animation: personajeTriste 0.7s ease;
+  }
+
+  @keyframes personajeTriste {
+    0% { opacity: 1; }
+    50% { opacity: 0.6; }
+    100% { opacity: 1; }
+  }
+
+  .personaje-thinking {
+    animation: personajePensando 1s ease-in-out infinite;
+  }
+
+  @keyframes personajePensando {
+    0% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
+    100% { transform: rotate(-2deg); }
+  }
+
+  .brazo {
+    transition: transform 0.25s ease;
+  }
+
+  /* Modales */
+  .modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(6px);
+    z-index: 1000;
+  }
+
+  .modal-dialog {
+    width: 95%;
+    max-width: 600px;
+    background: rgba(255,255,255,0.95);
+    padding: 22px;
+    border-radius: 18px;
+    box-shadow: var(--sombra-fuerte);
+  }
+
+  .modal-dialog-final {
+    max-width: 650px;
+  }
+
+  .modal-header h2 {
+    font-size: 1.5rem;
+    margin-bottom: 4px;
+  }
+
+  .modal-subtitle {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin-bottom: 10px;
+  }
+
+  .question-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+
+  .options button {
+    width: 100%;
+    text-align: left;
+    background: white;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 6px;
+    border: 2px solid #cbd5f5;
+    font-size: 0.95rem;
+    transition: 0.25s;
+  }
+
+  .options button:hover {
+    border-color: #7c3aed;
+    transform: translateX(5px);
+  }
+
+  .feedback {
+    margin-top: 10px;
+    font-size: 0.9rem;
+  }
+
+  .resumen-final {
+    text-align: center;
+    font-size: 1rem;
+    margin-bottom: 12px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .board {
+      width: 360px;
+      height: 360px;
+    }
+    .tile {
+      width: 60px;
+      height: 60px;
+    }
+    .player {
+      width: 50px;
+      height: 50px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .game-main {
+      flex-direction: column;
+    }
+    .side-panel {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .welcome-card,
+    .screen-wrapper,
+    .app-container {
+      padding: 16px;
+      border-radius: 18px;
+    }
+    .board {
+      width: 300px;
+      height: 300px;
+    }
+    .tile {
+      width: 52px;
+      height: 52px;
+    }
+    .player {
+      width: 45px;
+      height: 45px;
+    }
+  }
+
+  .personaje-welcome-svg {
+    width: 160px;
+    height: 160px;
+    animation: personajeWave 2s ease-in-out infinite;
+  }
+
+  @keyframes personajeWave {
+    0% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-8px) rotate(2deg); }
+    100% { transform: translateY(0) rotate(-2deg); }
+  }
+  </style>
+</head>
+<body>
+  <div class="fondo-parque"></div>
+
+  <!-- ================= PANTALLA 1: BIENVENIDA ================= -->
+  <section class="pantalla pantalla-activa" id="welcomeScreen">
+    <div class="welcome-wrapper">
+      <div class="welcome-card">
+        <h1 class="welcome-title">🌳 Parques Catastral 🌳</h1>
+        <h2 class="welcome-subtitle">Juego interactivo sobre catastro en Colombia</h2>
+
+        <div class="welcome-layout">
+          <div class="welcome-illustration">
+            <div class="personaje-portada">
+              <svg class="personaje-welcome-svg" viewBox="0 0 120 120">
+                <!-- Cuerpo -->
+                <ellipse cx="60" cy="80" rx="26" ry="24" fill="#06b6d4"/>
+                <!-- Cabeza -->
+                <circle cx="60" cy="48" r="22" fill="#0891b2"/>
+                <!-- Sombrero/Gorro -->
+                <ellipse cx="60" cy="28" rx="24" ry="12" fill="#7c3aed"/>
+                <rect x="38" y="28" width="44" height="12" rx="4" fill="#7c3aed"/>
+                <circle cx="60" cy="26" r="8" fill="#5b21b6"/>
+                <!-- Ojos -->
+                <ellipse cx="51" cy="46" rx="5.5" ry="7" fill="#fff"/>
+                <ellipse cx="69" cy="46" rx="5.5" ry="7" fill="#fff"/>
+                <circle cx="51" cy="47" r="3" fill="#1f2937"/>
+                <circle cx="69" cy="47" r="3" fill="#1f2937"/>
+                <!-- Mejillas -->
+                <circle cx="45" cy="52" r="3.5" fill="#fda29b" opacity="0.7"/>
+                <circle cx="75" cy="52" r="3.5" fill="#fda29b" opacity="0.7"/>
+                <!-- Nariz -->
+                <ellipse cx="60" cy="51" rx="3" ry="4" fill="#0ea5e9"/>
+                <!-- Boca sonrisa -->
+                <path d="M48 56 Q60 64 72 56" stroke="#111827" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <!-- Brazos -->
+                <ellipse cx="39" cy="78" rx="6" ry="13" fill="#06b6d4" transform="rotate(-25 39 78)"/>
+                <ellipse cx="81" cy="78" rx="6" ry="13" fill="#06b6d4" transform="rotate(25 81 78)"/>
+                <!-- Manos -->
+                <circle cx="35" cy="90" r="5" fill="#0ea5e9"/>
+                <circle cx="85" cy="90" r="5" fill="#0ea5e9"/>
+                <!-- Piernas -->
+                <ellipse cx="52" cy="96" rx="6" ry="8" fill="#0891b2"/>
+                <ellipse cx="68" cy="96" rx="6" ry="8" fill="#0891b2"/>
+                <!-- Pies -->
+                <ellipse cx="50" cy="104" rx="9" ry="5" fill="#111827"/>
+                <ellipse cx="70" cy="104" rx="9" ry="5" fill="#111827"/>
+              </svg>
+            </div>
+            <p style="font-size:0.9rem;color:#f9fafb;background:rgba(15,23,42,0.6);padding:6px 10px;border-radius:999px;">
+              Recorre el parque, responde preguntas y gana monedas catastrales 🪙
+            </p>
+          </div>
+
+          <div class="welcome-info">
+            <p class="welcome-text">
+              En <strong>Parques Catastral</strong> aprenderás jugando sobre:
+            </p>
+            <ul class="welcome-list">
+              <li><strong>Resolución 1040 de 2023</strong> – Gestión catastral multipropósito (IGAC).</li>
+              <li><strong>Resolución Conjunta IGAC 1101 – SNR 11344 de 2020</strong> – Levantamientos topográficos con efectos registrales.</li>
+              <li>Componentes físico, jurídico y económico del catastro.</li>
+              <li>Interoperabilidad IGAC–SNR y su uso en catastro–registro.</li>
+            </ul>
+
+            <div class="welcome-modes">
+              <div class="mode-pill">
+                <strong>Modo 1:</strong> Res. 1040 – Gestión Catastral
+              </div>
+              <div class="mode-pill">
+                <strong>Modo 2:</strong> Res. 1101–11344 – Topografía y Registro
+              </div>
+            </div>
+
+            <button id="btnToCharacters" class="btn btn-primario btn-lg">
+              🎮 Empezar aventura en el parque
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANTALLA 2: PERSONAJES ================= -->
+  <section class="pantalla" id="characterScreen">
+    <div class="screen-wrapper">
+      <div class="screen-header">
+        <h2>Selecciona tu personaje</h2>
+        <p>Elige quién te acompañará a recorrer el Parque Catastral.</p>
+      </div>
+
+      <div class="character-grid">
+        <!-- Personaje A -->
+        <button class="character-card" data-character="A">
+          <div class="character-avatar">
+            <svg viewBox="0 0 120 120">
+              <ellipse cx="60" cy="80" rx="26" ry="24" fill="#22c55e"/>
+              <circle cx="60" cy="48" r="22" fill="#16a34a"/>
+              <ellipse cx="60" cy="32" rx="22" ry="10" fill="#f97316"/>
+              <rect x="38" y="30" width="44" height="10" rx="4" fill="#f97316"/>
+              <circle cx="60" cy="32" r="7" fill="#fff"/>
+              <text x="60" y="35" text-anchor="middle" font-size="8" fill="#f97316" font-weight="bold">G</text>
+            </svg>
+          </div>
+          <div class="character-info">
+            <h3>Personaje A</h3>
+            <p class="role">Gestor Catastral</p>
+            <p class="desc">Domina el catastro multipropósito y la Res. 1040.</p>
+          </div>
+        </button>
+
+        <!-- Personaje B -->
+        <button class="character-card" data-character="B">
+          <div class="character-avatar">
+            <svg viewBox="0 0 120 120">
+              <ellipse cx="60" cy="80" rx="26" ry="24" fill="#3b82f6"/>
+              <circle cx="60" cy="48" r="22" fill="#60a5fa"/>
+              <ellipse cx="60" cy="32" rx="22" ry="10" fill="#facc15"/>
+              <rect x="38" y="30" width="44" height="10" rx="4" fill="#facc15"/>
+              <circle cx="60" cy="32" r="7" fill="#fff"/>
+              <text x="60" y="35" text-anchor="middle" font-size="8" fill="#facc15" font-weight="bold">T</text>
+            </svg>
+          </div>
+          <div class="character-info">
+            <h3>Personaje B</h3>
+            <p class="role">Ingeniera Topógrafa</p>
+            <p class="desc">Experta en MAGNA-SIRGAS y levantamientos.</p>
+          </div>
+        </button>
+
+        <!-- Personaje C -->
+        <button class="character-card" data-character="C">
+          <div class="character-avatar">
+            <svg viewBox="0 0 120 120">
+              <ellipse cx="60" cy="80" rx="26" ry="24" fill="#0ea5e9"/>
+              <circle cx="60" cy="48" r="22" fill="#38bdf8"/>
+              <rect x="46" y="42" width="28" height="10" rx="3" fill="#0f172a"/>
+              <rect x="48" y="44" width="10" height="6" rx="2" fill="#e5e7eb"/>
+              <rect x="62" y="44" width="10" height="6" rx="2" fill="#e5e7eb"/>
+            </svg>
+          </div>
+          <div class="character-info">
+            <h3>Personaje C</h3>
+            <p class="role">Técnico SIG / Dronero</p>
+            <p class="desc">Maneja SIG, drones y servicios web geográficos.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="screen-footer">
+        <button class="btn btn-secundario" id="btnBackToWelcome">⏪ Volver</button>
+        <button class="btn btn-primario" id="btnToModes" disabled>✅ Confirmar personaje</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANTALLA 3: MODO ================= -->
+  <section class="pantalla" id="modeScreen">
+    <div class="screen-wrapper">
+      <div class="screen-header">
+        <h2>Selecciona el modo de juego</h2>
+        <p>Escoge la norma que quieres reforzar en este recorrido.</p>
+      </div>
+
+      <div class="modes-grid">
+        <button class="mode-card" data-mode="1">
+          <div class="mode-header">
+            <span class="mode-chip">Modo 1</span>
+            <h3>Gestión Catastral Multipropósito</h3>
+          </div>
+          <p class="mode-subtitle">Resolución 1040 de 2023 – IGAC</p>
+          <ul class="mode-list">
+            <li>Procesos: formación, actualización, conservación y difusión.</li>
+            <li>Componentes físico, jurídico y económico.</li>
+            <li>Gestores catastrales, SINIC, interoperabilidad.</li>
+          </ul>
+        </button>
+
+        <button class="mode-card" data-mode="2">
+          <div class="mode-header">
+            <span class="mode-chip">Modo 2</span>
+            <h3>Levantamientos con efectos registrales</h3>
+          </div>
+          <p class="mode-subtitle">Resolución Conjunta IGAC 1101 – SNR 11344 de 2020</p>
+          <ul class="mode-list">
+            <li>Coordinación IGAC–SNR para área, linderos y actualización.</li>
+            <li>Levantamientos en MAGNA-SIRGAS y control de calidad geométrica.</li>
+            <li>Procedimientos para incorporar planos al Registro.</li>
+          </ul>
+        </button>
+      </div>
+
+      <div class="screen-footer">
+        <button class="btn btn-secundario" id="btnBackToCharacters">⏪ Volver</button>
+        <button class="btn btn-primario" id="btnStartGame" disabled>🚀 Iniciar recorrido</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANTALLA 4: JUEGO ================= -->
+  <section class="pantalla" id="gameScreen">
+    <div class="app-container">
+      <header class="game-header">
+        <div class="game-title-block">
+          <h1>🌳 Parques Catastral 🌳</h1>
+          <p>
+            Modo: <span id="modeLabel">—</span> ·
+            Personaje: <span id="characterLabel">—</span>
+          </p>
+        </div>
+        <button class="btn btn-secundario btn-sm" id="btnReset">🔁 Reiniciar juego</button>
+      </header>
+
+      <main class="game-main">
+        <!-- Tablero -->
+        <section class="board-section">
+          <h2 class="board-title">🎲 Tablero del Parque 🎲</h2>
+          <p class="board-subtitle">Avanza por el sendero, responde preguntas y gana monedas catastrales.</p>
+
+          <div class="board-wrapper">
+            <div class="board" id="board"></div>
+          </div>
+
+          <div class="legend">
+            <div class="legend-item">
+              <span class="legend-color legend-inicio"></span><span>🏁 Inicio</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color legend-normal"></span><span>🔵 Normal</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color legend-quiz"></span><span>❓ Pregunta</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color legend-moneda"></span><span>🪙 Monedas</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color legend-evento"></span><span>⚡ Evento</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color legend-meta"></span><span>⭐ Meta</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel lateral -->
+        <aside class="side-panel">
+          <div class="panel-card personaje-panel">
+            <div class="personaje-header">
+              <h3>Tu personaje</h3>
+              <p id="mood">😊 Listo para la aventura catastral</p>
+            </div>
+            <div class="personaje-display" id="characterBigContainer"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3>Tirar el dado</h3>
+            <div class="dice-container">
+              <div class="dice" id="dice">🎲</div>
+              <button class="btn btn-primario" id="rollBtn">🎲 Lanzar dado</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>Estadísticas</h3>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label">📍 Posición</div>
+                <div class="stat-value" id="positionStat">0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">🪙 Monedas</div>
+                <div class="stat-value" id="coinsStat">0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">✅ Correctas</div>
+                <div class="stat-value" id="correctStat">0</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">❌ Incorrectas</div>
+                <div class="stat-value" id="incorrectStat">0</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============== MODAL PREGUNTA ============== -->
+  <div class="modal" id="modalQuestion">
+    <div class="modal-dialog">
+      <header class="modal-header">
+        <h2>❓ Pregunta catastral</h2>
+        <p class="modal-subtitle" id="modalNormLabel"></p>
+      </header>
+      <div class="modal-body">
+        <p class="question-text" id="questionText"></p>
+        <div class="options" id="optionsContainer"></div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL FINAL ============== -->
+  <div class="modal" id="modalFinal">
+    <div class="modal-dialog modal-dialog-final">
+      <header class="modal-header">
+        <h2>🏁 Fin del recorrido en el Parque Catastral</h2>
+      </header>
+      <div class="modal-body">
+        <div class="resumen-final" id="finalSummary"></div>
+        <div class="modal-actions">
+          <button class="btn btn-secundario" id="btnCloseFinal">Cerrar</button>
+          <button class="btn btn-primario" id="btnPlayAgain">🔁 Volver a jugar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== SCRIPT ÚNICO ============== -->
+  <script>
+  // =========================================================
+  // ESTADO GLOBAL
+  // =========================================================
+  let gameState = {
+    character: null,
+    mode: null,
+    questions: [],
+    usedQuestions: [],
+    currentQuestion: null,
+    position: 0,
+    coins: 0,
+    correct: 0,
+    incorrect: 0,
+    gameFinished: false,
+  };
+
+  // ===================== REFERENCIAS DOM ====================
+  const screens = {
+    welcome: document.getElementById("welcomeScreen"),
+    characters: document.getElementById("characterScreen"),
+    modes: document.getElementById("modeScreen"),
+    game: document.getElementById("gameScreen"),
+  };
+
+  const btnToCharacters = document.getElementById("btnToCharacters");
+  const btnBackToWelcome = document.getElementById("btnBackToWelcome");
+  const btnToModes = document.getElementById("btnToModes");
+  const btnBackToCharacters = document.getElementById("btnBackToCharacters");
+  const btnStartGame = document.getElementById("btnStartGame");
+  const btnReset = document.getElementById("btnReset");
+
+  const rollBtn = document.getElementById("rollBtn");
+  const diceEl = document.getElementById("dice");
+
+  const positionStat = document.getElementById("positionStat");
+  const coinsStat = document.getElementById("coinsStat");
+  const correctStat = document.getElementById("correctStat");
+  const incorrectStat = document.getElementById("incorrectStat");
+
+  const modeLabel = document.getElementById("modeLabel");
+  const characterLabel = document.getElementById("characterLabel");
+
+  const modalQuestion = document.getElementById("modalQuestion");
+  const questionText = document.getElementById("questionText");
+  const optionsContainer = document.getElementById("optionsContainer");
+  const modalNormLabel = document.getElementById("modalNormLabel");
+  const feedback = document.getElementById("feedback");
+
+  const modalFinal = document.getElementById("modalFinal");
+  const finalSummary = document.getElementById("finalSummary");
+  const btnCloseFinal = document.getElementById("btnCloseFinal");
+  const btnPlayAgain = document.getElementById("btnPlayAgain");
+
+  const moodEl = document.getElementById("mood");
+  const characterBigContainer = document.getElementById("characterBigContainer");
+
+  // =========================================================
+  // CAMBIO DE PANTALLAS
+  // =========================================================
+  function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove("pantalla-activa"));
+    screens[name].classList.add("pantalla-activa");
+  }
+
+  // =========================================================
+  // PERSONAJES (GRANDE) Y HUMOR
+  // =========================================================
+  let currentCharacter = null;
+  let svgRoot = null, mouthEl = null, armLeftEl = null, armRightEl = null, pupilLeftEl = null, pupilRightEl = null;
+
+  function svgGestor() {
+    return `
+      <svg class="personaje-svg" id="personajeBigSVG" viewBox="0 0 120 120">
+        <ellipse cx="60" cy="80" rx="26" ry="24" fill="#22c55e"/>
+        <circle cx="60" cy="48" r="22" fill="#16a34a"/>
+        <ellipse cx="60" cy="32" rx="22" ry="10" fill="#f97316"/>
+        <rect x="38" y="30" width="44" height="10" rx="4" fill="#f97316"/>
+        <circle cx="60" cy="32" r="7" fill="#fff"/>
+        <text x="60" y="35" text-anchor="middle" font-size="8" fill="#f97316" font-weight="bold">G</text>
+        <ellipse cx="51" cy="46" rx="5.5" ry="7" fill="#fff"/>
+        <ellipse cx="69" cy="46" rx="5.5" ry="7" fill="#fff"/>
+        <circle cx="51" cy="47" r="3" fill="#1f2937" id="pupilLeft"/>
+        <circle cx="69" cy="47" r="3" fill="#1f2937" id="pupilRight"/>
+        <circle cx="45" cy="52" r="3.5" fill="#fb923c" opacity="0.7"/>
+        <circle cx="75" cy="52" r="3.5" fill="#fb923c" opacity="0.7"/>
+        <ellipse cx="60" cy="51" rx="3" ry="4" fill="#0f766e"/>
+        <path id="bigMouth" d="M48 56 Q60 58 72 56" stroke="#111827" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse id="leftArmBig" class="brazo" cx="39" cy="78" rx="6" ry="13" fill="#22c55e" transform="rotate(-25 39 78)"/>
+        <ellipse id="rightArmBig" class="brazo" cx="81" cy="78" rx="6" ry="13" fill="#22c55e" transform="rotate(25 81 78)"/>
+        <circle cx="35" cy="90" r="5" fill="#0f766e"/>
+        <circle cx="85" cy="90" r="5" fill="#0f766e"/>
+        <ellipse cx="52" cy="96" rx="6" ry="8" fill="#16a34a"/>
+        <ellipse cx="68" cy="96" rx="6" ry="8" fill="#16a34a"/>
+        <ellipse cx="50" cy="104" rx="9" ry="5" fill="#111827"/>
+        <ellipse cx="70" cy="104" rx="9" ry="5" fill="#111827"/>
+      </svg>
+    `;
+  }
+
+  function svgIngeniera() {
+    return `
+      <svg class="personaje-svg" id="personajeBigSVG" viewBox="0 0 120 120">
+        <ellipse cx="60" cy="80" rx="26" ry="24" fill="#3b82f6"/>
+        <circle cx="60" cy="48" r="22" fill="#60a5fa"/>
+        <ellipse cx="60" cy="32" rx="22" ry="10" fill="#facc15"/>
+        <rect x="38" y="30" width="44" height="10" rx="4" fill="#facc15"/>
+        <circle cx="60" cy="32" r="7" fill="#fff"/>
+        <text x="60" y="35" text-anchor="middle" font-size="8" fill="#facc15" font-weight="bold">T</text>
+        <ellipse cx="51" cy="46" rx="5.5" ry="7" fill="#fff"/>
+        <ellipse cx="69" cy="46" rx="5.5" ry="7" fill="#fff"/>
+        <circle cx="51" cy="47" r="3" fill="#111827" id="pupilLeft"/>
+        <circle cx="69" cy="47" r="3" fill="#111827" id="pupilRight"/>
+        <circle cx="45" cy="52" r="3.5" fill="#f97316" opacity="0.7"/>
+        <circle cx="75" cy="52" r="3.5" fill="#f97316" opacity="0.7"/>
+        <ellipse cx="60" cy="51" rx="3" ry="4" fill="#0ea5e9"/>
+        <path id="bigMouth" d="M48 56 Q60 66 72 56" stroke="#111827" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse id="leftArmBig" class="brazo" cx="39" cy="78" rx="6" ry="13" fill="#3b82f6" transform="rotate(-25 39 78)"/>
+        <ellipse id="rightArmBig" class="brazo" cx="81" cy="78" rx="6" ry="13" fill="#3b82f6" transform="rotate(25 81 78)"/>
+        <circle cx="35" cy="90" r="5" fill="#0ea5e9"/>
+        <circle cx="85" cy="90" r="5" fill="#0ea5e9"/>
+        <ellipse cx="52" cy="96" rx="6" ry="8" fill="#60a5fa"/>
+        <ellipse cx="68" cy="96" rx="6" ry="8" fill="#60a5fa"/>
+        <ellipse cx="50" cy="104" rx="9" ry="5" fill="#111827"/>
+        <ellipse cx="70" cy="104" rx="9" ry="5" fill="#111827"/>
+      </svg>
+    `;
+  }
+
+  function svgDronero() {
+    return `
+      <svg class="personaje-svg" id="personajeBigSVG" viewBox="0 0 120 120">
+        <ellipse cx="60" cy="80" rx="26" ry="24" fill="#0ea5e9"/>
+        <circle cx="60" cy="48" r="22" fill="#38bdf8"/>
+        <rect x="46" y="42" width="28" height="10" rx="3" fill="#0f172a"/>
+        <rect x="48" y="44" width="10" height="6" rx="2" fill="#e5e7eb"/>
+        <rect x="62" y="44" width="10" height="6" rx="2" fill="#e5e7eb"/>
+        <circle cx="53" cy="47" r="2.5" fill="#111827" id="pupilLeft"/>
+        <circle cx="67" cy="47" r="2.5" fill="#111827" id="pupilRight"/>
+        <ellipse cx="60" cy="52" rx="3" ry="4" fill="#0369a1"/>
+        <path id="bigMouth" d="M48 58 Q60 60 72 58" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <rect x="40" y="26" width="40" height="3" rx="1.5" fill="#e5e7eb"/>
+        <rect x="58.5" y="16" width="3" height="20" rx="1.5" fill="#e5e7eb"/>
+        <ellipse id="leftArmBig" class="brazo" cx="39" cy="78" rx="6" ry="13" fill="#0ea5e9" transform="rotate(-25 39 78)"/>
+        <ellipse id="rightArmBig" class="brazo" cx="81" cy="78" rx="6" ry="13" fill="#0ea5e9" transform="rotate(25 81 78)"/>
+        <circle cx="35" cy="90" r="5" fill="#0369a1"/>
+        <circle cx="85" cy="90" r="5" fill="#0369a1"/>
+        <ellipse cx="52" cy="96" rx="6" ry="8" fill="#38bdf8"/>
+        <ellipse cx="68" cy="96" rx="6" ry="8" fill="#38bdf8"/>
+        <ellipse cx="50" cy="104" rx="9" ry="5" fill="#0f172a"/>
+        <ellipse cx="70" cy="104" rx="9" ry="5" fill="#0f172a"/>
+      </svg>
+    `;
+  }
+
+  function getCharacterSvg(id) {
+    if (id === "B") return svgIngeniera();
+    if (id === "C") return svgDronero();
+    return svgGestor();
+  }
+
+  function renderGameCharacter(id) {
+    currentCharacter = id || "A";
+    characterBigContainer.innerHTML = getCharacterSvg(currentCharacter);
+    svgRoot = document.getElementById("personajeBigSVG");
+    mouthEl = document.getElementById("bigMouth");
+    armLeftEl = document.getElementById("leftArmBig");
+    armRightEl = document.getElementById("rightArmBig");
+    pupilLeftEl = document.getElementById("pupilLeft");
+    pupilRightEl = document.getElementById("pupilRight");
+    makeNeutral();
+    if (moodEl) moodEl.textContent = "😊 Listo para la aventura catastral";
+  }
+
+  function makeHappy() {
+    if (!mouthEl || !armLeftEl || !armRightEl || !svgRoot) return;
+    mouthEl.setAttribute("d", "M48 56 Q60 66 72 56");
+    armLeftEl.setAttribute("transform", "rotate(-40 39 78)");
+    armRightEl.setAttribute("transform", "rotate(40 81 78)");
+    svgRoot.classList.remove("personaje-sad","personaje-thinking");
+    svgRoot.classList.add("personaje-happy");
+  }
+
+  function makeVeryHappy() {
+    if (!mouthEl || !armLeftEl || !armRightEl || !svgRoot) return;
+    mouthEl.setAttribute("d", "M46 54 Q60 70 74 54");
+    armLeftEl.setAttribute("transform", "rotate(-60 39 78)");
+    armRightEl.setAttribute("transform", "rotate(60 81 78)");
+    svgRoot.classList.remove("personaje-sad","personaje-thinking");
+    svgRoot.classList.add("personaje-happy");
+  }
+
+  function makeSad() {
+    if (!mouthEl || !armLeftEl || !armRightEl || !svgRoot) return;
+    mouthEl.setAttribute("d", "M48 60 Q60 50 72 60");
+    armLeftEl.setAttribute("transform", "rotate(-15 39 78)");
+    armRightEl.setAttribute("transform", "rotate(15 81 78)");
+    svgRoot.classList.remove("personaje-happy","personaje-thinking");
+    svgRoot.classList.add("personaje-sad");
+  }
+
+  function makeNeutral() {
+    if (!mouthEl || !armLeftEl || !armRightEl || !svgRoot) return;
+    mouthEl.setAttribute("d", "M48 56 Q60 58 72 56");
+    armLeftEl.setAttribute("transform", "rotate(-25 39 78)");
+    armRightEl.setAttribute("transform", "rotate(25 81 78)");
+    svgRoot.classList.remove("personaje-happy","personaje-sad","personaje-thinking");
+  }
+
+  function makeThinking() {
+    if (!mouthEl || !armLeftEl || !armRightEl || !svgRoot) return;
+    mouthEl.setAttribute("d", "M50 56 Q60 60 70 56");
+    armLeftEl.setAttribute("transform", "rotate(-35 39 78)");
+    armRightEl.setAttribute("transform", "rotate(35 81 78)");
+    svgRoot.classList.remove("personaje-happy","personaje-sad");
+    svgRoot.classList.add("personaje-thinking");
+  }
+
+  function celebrateCorrect() {
+    if (!armLeftEl || !armRightEl) return;
+    let count = 0;
+    const interval = setInterval(() => {
+      if (count >= 8) {
+        clearInterval(interval);
+        makeHappy();
+        return;
+      }
+      if (count % 2 === 0) {
+        armLeftEl.setAttribute("transform", "rotate(-65 39 78)");
+        armRightEl.setAttribute("transform", "rotate(65 81 78)");
+      } else {
+        armLeftEl.setAttribute("transform", "rotate(-40 39 78)");
+        armRightEl.setAttribute("transform", "rotate(40 81 78)");
+      }
+      count++;
+    }, 180);
+  }
+
+  // Ojos siguiendo cursor
+  document.addEventListener("mousemove", (e) => {
+    if (!svgRoot || !pupilLeftEl || !pupilRightEl) return;
+    const rect = svgRoot.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2.2;
+    const dx = e.clientX - centerX;
+    const dy = e.clientY - centerY;
+    const angle = Math.atan2(dy, dx);
+    const dist = Math.min(2.5, Math.hypot(dx, dy) / 120);
+    const offsetX = Math.cos(angle) * dist;
+    const offsetY = Math.sin(angle) * dist;
+    const baseLeft = { x: 51, y: 47 };
+    const baseRight = { x: 69, y: 47 };
+    pupilLeftEl.setAttribute("cx", baseLeft.x + offsetX);
+    pupilLeftEl.setAttribute("cy", baseLeft.y + offsetY);
+    pupilRightEl.setAttribute("cx", baseRight.x + offsetX);
+    pupilRightEl.setAttribute("cy", baseRight.y + offsetY);
+  });
+
+  // =========================================================
+  // TABLERO
+  // =========================================================
+  const boardEl = document.getElementById("board");
+  const tilesConfig = [
+    { x: 10, y: 10, type: "inicio",  label: "🏁" },
+    { x: 25, y: 10, type: "normal",  label: ""   },
+    { x: 40, y: 10, type: "quiz",    label: "❓" },
+    { x: 55, y: 10, type: "moneda",  label: "🪙" },
+    { x: 70, y: 10, type: "normal",  label: ""   },
+    { x: 85, y: 10, type: "evento",  label: "⚡" },
+    { x: 85, y: 25, type: "quiz",    label: "❓" },
+    { x: 85, y: 40, type: "normal",  label: ""   },
+    { x: 85, y: 55, type: "moneda",  label: "🪙" },
+    { x: 85, y: 70, type: "evento",  label: "⚡" },
+    { x: 85, y: 85, type: "quiz",    label: "❓" },
+    { x: 70, y: 85, type: "normal",  label: ""   },
+    { x: 55, y: 85, type: "quiz",    label: "❓" },
+    { x: 40, y: 85, type: "moneda",  label: "🪙" },
+    { x: 25, y: 85, type: "evento",  label: "⚡" },
+    { x: 10, y: 85, type: "quiz",    label: "❓" },
+    { x: 10, y: 70, type: "normal",  label: ""   },
+    { x: 10, y: 55, type: "moneda",  label: "🪙" },
+    { x: 10, y: 40, type: "quiz",    label: "❓" },
+    { x: 10, y: 25, type: "evento",  label: "⚡" },
+    { x: 25, y: 25, type: "normal",  label: ""   },
+    { x: 40, y: 30, type: "quiz",    label: "❓" },
+    { x: 55, y: 40, type: "moneda",  label: "🪙" },
+    { x: 60, y: 55, type: "quiz",    label: "❓" },
+    { x: 50, y: 70, type: "normal",  label: ""   },
+    { x: 50, y: 55, type: "meta",    label: "⭐" }
+  ];
+
+  let playerEl = null;
+  let currentIndex = 0;
+  let isMoving = false;
+
+  function initBoard() {
+    if (!boardEl) return;
+    boardEl.innerHTML = "";
+    currentIndex = 0;
+    isMoving = false;
+
+    tilesConfig.forEach((tile, index) => {
+      const tileDiv = document.createElement("div");
+      tileDiv.classList.add("tile");
+      if (tile.type === "inicio") tileDiv.classList.add("tile-inicio");
+      if (tile.type === "normal") tileDiv.classList.add("tile-normal");
+      if (tile.type === "quiz") tileDiv.classList.add("tile-quiz");
+      if (tile.type === "moneda") tileDiv.classList.add("tile-moneda");
+      if (tile.type === "evento") tileDiv.classList.add("tile-evento");
+      if (tile.type === "meta") tileDiv.classList.add("tile-meta");
+
+      tileDiv.style.left = `calc(${tile.x}% - 35px)`;
+      tileDiv.style.top  = `calc(${tile.y}% - 35px)`;
+
+      const num = document.createElement("div");
+      num.style.position = "absolute";
+      num.style.top = "4px";
+      num.style.left = "6px";
+      num.style.fontSize = "0.7rem";
+      num.style.background = "rgba(0,0,0,0.4)";
+      num.style.color = "#fff";
+      num.style.padding = "2px 5px";
+      num.style.borderRadius = "6px";
+      num.textContent = index;
+
+      const label = document.createElement("div");
+      label.textContent = tile.label;
+
+      tileDiv.appendChild(num);
+      tileDiv.appendChild(label);
+      boardEl.appendChild(tileDiv);
+    });
+
+    createPlayer();
+    setPlayerOnTile(0);
+    updatePosition(0);
+  }
+
+  function createPlayer() {
+    playerEl = document.createElement("div");
+    playerEl.classList.add("player");
+    playerEl.innerHTML = `
+      <svg viewBox="0 0 100 100" width="100%" height="100%">
+        <ellipse cx="50" cy="70" rx="20" ry="16" fill="#22c55e"/>
+        <circle cx="50" cy="40" r="20" fill="#4ade80"/>
+        <ellipse cx="50" cy="24" rx="18" ry="8" fill="#f97316"/>
+        <rect x="34" y="23" width="32" height="8" rx="3" fill="#f97316"/>
+        <ellipse cx="44" cy="40" rx="4" ry="6" fill="#fff"/>
+        <ellipse cx="56" cy="40" rx="4" ry="6" fill="#fff"/>
+        <circle cx="44" cy="41" r="2" fill="#111827"/>
+        <circle cx="56" cy="41" r="2" fill="#111827"/>
+        <path d="M42 48 Q50 52 58 48" stroke="#111827" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="44" cy="82" rx="5" ry="7" fill="#22c55e"/>
+        <ellipse cx="56" cy="82" rx="5" ry="7" fill="#22c55e"/>
+        <ellipse cx="42" cy="90" rx="8" ry="4" fill="#111827"/>
+        <ellipse cx="58" cy="90" rx="8" ry="4" fill="#111827"/>
+      </svg>
+    `;
+    boardEl.appendChild(playerEl);
+  }
+
+  function setPlayerOnTile(index) {
+    const tile = tilesConfig[index];
+    if (!tile || !playerEl) return;
+    currentIndex = index;
+    playerEl.style.left = `calc(${tile.x}% - 30px)`;
+    playerEl.style.top  = `calc(${tile.y}% - 30px)`;
+  }
+
+  function movePlayer(steps) {
+    if (isMoving || !playerEl) return;
+    isMoving = true;
+    playerEl.classList.add("walking");
+    let remaining = steps;
+
+    const interval = setInterval(() => {
+      if (remaining <= 0 || currentIndex >= tilesConfig.length - 1) {
+        clearInterval(interval);
+        playerEl.classList.remove("walking");
+        playerEl.classList.add("jumping");
+        setTimeout(() => {
+          playerEl.classList.remove("jumping");
+          updatePosition(currentIndex);
+          const tile = tilesConfig[currentIndex];
+          triggerTileEvent({ index: currentIndex, type: tile.type, config: tile });
+          isMoving = false;
+        }, 500);
+        return;
+      }
+      currentIndex++;
+      if (currentIndex >= tilesConfig.length) currentIndex = tilesConfig.length - 1;
+      setPlayerOnTile(currentIndex);
+      updatePosition(currentIndex);
+      remaining--;
+    }, 500);
+  }
+
+  // =========================================================
+  // PREGUNTAS MODO 1 (Res. 1040) – Conceptuales, 3 opciones
+  // =========================================================
+  const preguntasModo1 = [
+    {
+      pregunta: "¿Cuál es el enfoque central de la Resolución 1040 de 2023?",
+      opciones: [
+        "Regular integralmente la gestión catastral multipropósito en Colombia",
+        "Definir los impuestos municipales",
+        "Regular el mercado inmobiliario privado"
+      ],
+      correcta: 0,
+      explicacion: "La Resolución 1040 compila y regula la gestión catastral multipropósito: procesos, requisitos y condiciones del servicio público catastral."
+    },
+    {
+      pregunta: "Según la Res. 1040, ¿qué entidad es la máxima autoridad catastral nacional?",
+      opciones: [
+        "Ministerio de Vivienda",
+        "Instituto Geográfico Agustín Codazzi (IGAC)",
+        "Superintendencia de Notariado y Registro (SNR)"
+      ],
+      correcta: 1,
+      explicacion: "El IGAC es la autoridad catastral que regula, habilita gestores y puede prestar directamente el servicio catastral."
+    },
+    {
+      pregunta: "¿Cuáles son los procesos básicos de la gestión catastral según la Res. 1040?",
+      opciones: [
+        "Formación, actualización, conservación y difusión",
+        "Captura, archivo, destrucción y reposición",
+        "Planeación, ejecución, supervisión y liquidación"
+      ],
+      correcta: 0,
+      explicacion: "La norma organiza la gestión catastral en procesos de formación, actualización, conservación y difusión de la información."
+    },
+    {
+      pregunta: "¿Qué componentes conforman la información del predio en el catastro multipropósito?",
+      opciones: [
+        "Físico, jurídico y económico",
+        "Físico, ambiental y social",
+        "Jurídico, ambiental y social"
+      ],
+      correcta: 0,
+      explicacion: "El predio se describe por componentes físico (ubicación y geometría), jurídico (titularidad) y económico (avalúo catastral)."
+    },
+    {
+      pregunta: "En la Res. 1040, el SINIC se entiende como:",
+      opciones: [
+        "Sistema Nacional de Información Catastral",
+        "Sistema Nacional de Impuestos Catastrales",
+        "Servicio Nacional de Información Comercial"
+      ],
+      correcta: 0,
+      explicacion: "El SINIC consolida la información catastral a nivel nacional y permite su consulta e interoperabilidad."
+    },
+    {
+      pregunta: "Un gestor catastral debe garantizar principalmente:",
+      opciones: [
+        "La prestación continua, eficiente e ininterrumpida del servicio catastral",
+        "La venta de predios fiscales",
+        "La aprobación de licencias de construcción"
+      ],
+      correcta: 0,
+      explicacion: "La gestión catastral se concibe como servicio público que debe ser continuo, eficiente y con información de calidad."
+    },
+    {
+      pregunta: "La formación catastral es el proceso mediante el cual:",
+      opciones: [
+        "Se registra por primera vez el conjunto de predios de un territorio",
+        "Se cobra el impuesto predial anual",
+        "Se archivan los planos catastrales antiguos"
+      ],
+      correcta: 0,
+      explicacion: "La formación es el proceso inicial de levantamiento y registro de predios en una zona catastral."
+    },
+    {
+      pregunta: "La actualización catastral en catastro multipropósito debe ser:",
+      opciones: [
+        "Puntual cada diez años",
+        "Un proceso continuo y permanente",
+        "Solo a solicitud del propietario"
+      ],
+      correcta: 1,
+      explicacion: "La Res. 1040 enfatiza la actualización permanente para mantener vigente la información física, jurídica y económica."
+    },
+    {
+      pregunta: "El componente económico del catastro está asociado a:",
+      opciones: [
+        "El avalúo catastral del predio",
+        "El número de habitantes del municipio",
+        "El área del municipio"
+      ],
+      correcta: 0,
+      explicacion: "El componente económico recoge la valoración catastral, base para la tributación y otros usos públicos."
+    },
+    {
+      pregunta: "La interoperabilidad en catastro multipropósito implica:",
+      opciones: [
+        "Intercambio de información entre catastro, registro y otros sistemas",
+        "Uso exclusivo de bases de datos locales sin conexión externa",
+        "Eliminación de la información registral"
+      ],
+      correcta: 0,
+      explicacion: "Se busca que la información catastral se integre con registro, planeación, tributación, etc., mediante estándares de datos."
+    }
+  ];
+
+  // =========================================================
+  // PREGUNTAS MODO 2 (Res. 1101–11344) – Conceptuales, 3 opciones
+  // NOTA: Son preguntas generales, NO numéricas. Ajusta detalles
+  // específicos con la norma oficial si necesitas exactitud.
+  // =========================================================
+  const preguntasModo2 = [
+    {
+      pregunta: "La Resolución Conjunta IGAC 1101 – SNR 11344 de 2020 fue expedida por:",
+      opciones: [
+        "El IGAC y la Superintendencia de Notariado y Registro",
+        "El IGAC y el Ministerio de Ambiente",
+        "El Ministerio de Vivienda y el DANE"
+      ],
+      correcta: 0,
+      explicacion: "Es una resolución conjunta entre el IGAC y la SNR para articular procedimientos catastrales con efectos registrales."
+    },
+    {
+      pregunta: "El objeto principal de la Resolución Conjunta 1101–11344 es:",
+      opciones: [
+        "Establecer lineamientos para incorporar levantamientos topográficos con efectos catastrales y registrales",
+        "Definir la política general de ordenamiento territorial",
+        "Reglamentar únicamente los avalúos comerciales"
+      ],
+      correcta: 0,
+      explicacion: "Busca unificar criterios técnicos y procedimentales para que un levantamiento topográfico pueda surtir efectos tanto en catastro como en registro."
+    },
+    {
+      pregunta: "En la resolución conjunta se resalta el uso de MAGNA-SIRGAS porque:",
+      opciones: [
+        "Es el marco de referencia geodésico oficial de Colombia",
+        "Es un sistema privado de coordenadas",
+        "Solo aplica para usos militares"
+      ],
+      correcta: 0,
+      explicacion: "MAGNA-SIRGAS es el sistema de referencia geodésico oficial que garantiza compatibilidad espacial entre catastro y registro."
+    },
+    {
+      pregunta: "La coordinación IGAC–SNR en esta resolución está orientada a:",
+      opciones: [
+        "Articular información de área y linderos entre catastro y registro",
+        "Determinar tarifas de notariado",
+        "Definir las sanciones penales por delitos ambientales"
+      ],
+      correcta: 0,
+      explicacion: "La resolución establece procedimientos compartidos para que las modificaciones físicas y jurídicas de los predios sean coherentes en ambas instituciones."
+    },
+    {
+      pregunta: "En el contexto de la resolución, un levantamiento topográfico con efectos registrales debe:",
+      opciones: [
+        "Cumplir requisitos técnicos y documentales definidos por IGAC y SNR",
+        "Ser únicamente dibujado a mano",
+        "No tener relación con escrituras ni certificados de tradición"
+      ],
+      correcta: 0,
+      explicacion: "Se exigen condiciones técnicas (coordenadas, precisión, sistema de referencia) y documentales (títulos, certificados) para que el levantamiento pueda incorporarse al registro."
+    },
+    {
+      pregunta: "El control de calidad geométrico en la resolución conjunta hace referencia a:",
+      opciones: [
+        "Verificar coherencia y exactitud de la geometría del levantamiento",
+        "Revisar únicamente la firma del topógrafo",
+        "Comprobar el estado de las construcciones internas del predio"
+      ],
+      correcta: 0,
+      explicacion: "Se evalúan aspectos como consistencia de vértices, topología, continuidad de linderos y correspondencia con el marco de referencia geodésico."
+    },
+    {
+      pregunta: "Uno de los propósitos de la resolución IGAC–SNR es:",
+      opciones: [
+        "Reducir conflictos por linderos al armonizar catastro y registro",
+        "Eliminar el catastro físico y dejar solo el registro",
+        "Centralizar todos los trámites en las notarías"
+      ],
+      correcta: 0,
+      explicacion: "Al definir procedimientos y requisitos conjuntos, se busca minimizar discrepancias entre la descripción catastral y la información registral de los predios."
+    },
+    {
+      pregunta: "Dentro del procedimiento general, la oficina de registro:",
+      opciones: [
+        "Revisa el plano y la documentación para decidir sobre la inscripción",
+        "Solo guarda el plano sin analizarlo",
+        "Determina los avalúos catastrales"
+      ],
+      correcta: 0,
+      explicacion: "La SNR, a través de las Oficinas de Registro, valida la documentación asociada al levantamiento antes de inscribir los cambios en el folio de matrícula."
+    },
+    {
+      pregunta: "La interoperabilidad técnica que promueve la resolución implica:",
+      opciones: [
+        "Uso de formatos y referencias espaciales compatibles entre IGAC y SNR",
+        "Uso exclusivo de planos en papel",
+        "Que cada entidad maneje su propio sistema sin conexión entre sí"
+      ],
+      correcta: 0,
+      explicacion: "Se favorece la estandarización de formatos y sistemas de referencia para facilitar el intercambio automático de información entre catastro y registro."
+    },
+    {
+      pregunta: "Un caso típico en el que se aplica la resolución conjunta es:",
+      opciones: [
+        "Actualización de área y linderos de un predio con base en un levantamiento topográfico",
+        "Calcular el impuesto al consumo de licor",
+        "Registrar una marca comercial"
+      ],
+      correcta: 0,
+      explicacion: "Los procedimientos definidos se aplican cuando hay cambios en la geometría del predio que deben reflejarse en catastro y registro."
+    }
+  ];
+
+  // =========================================================
+  // NAVEGACIÓN Y EVENTOS
+  // =========================================================
+  function updateStats() {
+    positionStat.textContent = gameState.position;
+    coinsStat.textContent = gameState.coins;
+    correctStat.textContent = gameState.correct;
+    incorrectStat.textContent = gameState.incorrect;
+  }
+
+  function updatePosition(pos) {
+    gameState.position = pos;
+    updateStats();
+  }
+
+  function animateDice(el) {
+    el.classList.add("dice-rolling");
+    setTimeout(() => el.classList.remove("dice-rolling"), 600);
+  }
+
+  btnToCharacters.addEventListener("click", () => {
+    showScreen("characters");
+  });
+
+  btnBackToWelcome.addEventListener("click", () => {
+    showScreen("welcome");
+  });
+
+  // selección de personaje
+  const characterCards = document.querySelectorAll(".character-card");
+  characterCards.forEach(card => {
+    card.addEventListener("click", () => {
+      characterCards.forEach(c => c.classList.remove("selected-character"));
+      card.classList.add("selected-character");
+      gameState.character = card.getAttribute("data-character");
+      btnToModes.disabled = false;
+    });
+  });
+
+  btnToModes.addEventListener("click", () => {
+    if (!gameState.character) return;
+    showScreen("modes");
+  });
+
+  btnBackToCharacters.addEventListener("click", () => {
+    showScreen("characters");
+  });
+
+  // selección de modo
+  const modeCards = document.querySelectorAll(".mode-card");
+  modeCards.forEach(card => {
+    card.addEventListener("click", () => {
+      modeCards.forEach(m => m.classList.remove("selected-mode"));
+      card.classList.add("selected-mode");
+      gameState.mode = card.getAttribute("data-mode");
+      btnStartGame.disabled = false;
+    });
+  });
+
+  btnStartGame.addEventListener("click", () => {
+    startGame();
+    showScreen("game");
+  });
+
+  btnReset.addEventListener("click", () => {
+    location.reload();
+  });
+
+  // =========================================================
+  // INICIO DEL JUEGO
+  // =========================================================
+  function startGame() {
+    // personaje
+    renderGameCharacter(gameState.character || "A");
+    if (gameState.character === "A") characterLabel.textContent = "Personaje A · Gestor Catastral";
+    if (gameState.character === "B") characterLabel.textContent = "Personaje B · Ingeniera Topógrafa";
+    if (gameState.character === "C") characterLabel.textContent = "Personaje C · Técnico SIG / Dronero";
+
+    // modo
+    if (gameState.mode === "1") {
+      gameState.questions = [...preguntasModo1];
+      modeLabel.textContent = "Modo 1 – Resolución 1040 de 2023";
+    } else {
+      gameState.questions = [...preguntasModo2];
+      modeLabel.textContent = "Modo 2 – Resolución Conjunta 1101–11344 de 2020";
+    }
+
+    gameState.usedQuestions = [];
+    gameState.position = 0;
+    gameState.coins = 0;
+    gameState.correct = 0;
+    gameState.incorrect = 0;
+    gameState.gameFinished = false;
+
+    initBoard();
+    updateStats();
+  }
+
+  // =========================================================
+  // DADO
+  // =========================================================
+  rollBtn.addEventListener("click", () => {
+    if (gameState.gameFinished) return;
+    rollBtn.disabled = true;
+    animateDice(diceEl);
+
+    setTimeout(() => {
+      const value = Math.floor(Math.random() * 6) + 1;
+      diceEl.textContent = value;
+      movePlayer(value);
+      // volver a habilitar después de animación de movimiento
+      setTimeout(() => { if (!gameState.gameFinished) rollBtn.disabled = false; }, 3000);
+    }, 700);
+  });
+
+  // =========================================================
+  // EVENTOS SEGÚN CASILLA
+  // =========================================================
+  function triggerTileEvent(tile) {
+    switch (tile.type) {
+      case "quiz":
+        openQuestionModal();
+        break;
+      case "moneda":
+        gameState.coins += 3;
+        makeHappy();
+        if (moodEl) moodEl.textContent = "🪙 ¡Ganaste monedas extras!";
+        updateStats();
+        break;
+      case "evento":
+        randomEvent();
+        break;
+      case "meta":
+        finishGame();
+        break;
+      default:
+        makeThinking();
+        setTimeout(() => makeNeutral(), 800);
+    }
+  }
+
+  function randomEvent() {
+    const events = [
+      { text: "Revisaste bien los linderos catastrales. +2 monedas", coins: 2 },
+      { text: "Hubo lluvia fuerte y el trabajo se retrasó. -1 moneda", coins: -1 },
+      { text: "Coordinaste con la Oficina de Registro. +1 moneda", coins: 1 },
+      { text: "Encontraste una inconsistencia que exige corrección. -2 monedas", coins: -2 }
+    ];
+    const e = events[Math.floor(Math.random() * events.length)];
+    alert(e.text);
+    gameState.coins += e.coins;
+    if (e.coins > 0) {
+      makeHappy();
+      if (moodEl) moodEl.textContent = "✅ ¡Buen evento para tu gestión!";
+    } else {
+      makeSad();
+      if (moodEl) moodEl.textContent = "⚠ Evento adverso, pero sigamos.";
+    }
+    updateStats();
+  }
+
+  // =========================================================
+  // PREGUNTAS
+  // =========================================================
+  function pickRandomQuestion() {
+    const disponibles = gameState.questions.filter(q => !gameState.usedQuestions.includes(q));
+    if (disponibles.length === 0) return null;
+    const q = disponibles[Math.floor(Math.random() * disponibles.length)];
+    gameState.usedQuestions.push(q);
+    return q;
+  }
+
+  function openQuestionModal() {
+    const q = pickRandomQuestion();
+    if (!q) return;
+
+    gameState.currentQuestion = q;
+    questionText.textContent = q.pregunta;
+    feedback.innerHTML = "";
+    optionsContainer.innerHTML = "";
+
+    if (gameState.mode === "1") {
+      modalNormLabel.textContent = "Resolución 1040 de 2023 (IGAC)";
+    } else {
+      modalNormLabel.textContent = "Resolución Conjunta IGAC 1101 – SNR 11344 de 2020";
+    }
+
+    q.opciones.forEach((op, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = `${["A","B","C"][idx]}: ${op}`;
+      btn.addEventListener("click", () => validateAnswer(idx));
+      optionsContainer.appendChild(btn);
+    });
+
+    modalQuestion.style.display = "flex";
+  }
+
+  function validateAnswer(idx) {
+    const q = gameState.currentQuestion;
+    if (!q) return;
+    const correct = q.correcta;
+
+    if (idx === correct) {
+      gameState.correct++;
+      gameState.coins += 2;
+      makeVeryHappy();
+      celebrateCorrect();
+      if (moodEl) moodEl.textContent = "🎉 ¡Respuesta correcta!";
+      feedback.innerHTML = `<div style="background:#bbf7d0;padding:8px;border-radius:10px;">
+        <strong>¡Correcto!</strong><br>${q.explicacion}
+      </div>`;
+    } else {
+      gameState.incorrect++;
+      makeSad();
+      if (moodEl) moodEl.textContent = "❌ Respuesta incorrecta, pero sigamos aprendiendo.";
+      feedback.innerHTML = `<div style="background:#fecaca;padding:8px;border-radius:10px;">
+        <strong>Incorrecto.</strong><br>La respuesta correcta era <strong>${["A","B","C"][correct]}</strong>.<br>${q.explicacion}
+      </div>`;
+    }
+    updateStats();
+
+    setTimeout(() => {
+      modalQuestion.style.display = "none";
+    }, 2600);
+  }
+
+  // =========================================================
+  // FIN DEL JUEGO
+  // =========================================================
+  function finishGame() {
+    gameState.gameFinished = true;
+    const total = gameState.correct + gameState.incorrect;
+    const perc = total > 0 ? Math.round(gameState.correct * 100 / total) : 0;
+    let nivel = "";
+
+    if (gameState.coins >= 18) {
+      nivel = "🏆 Nivel Maestro Catastral";
+      makeVeryHappy();
+    } else if (gameState.coins >= 10) {
+      nivel = "⭐ Nivel Avanzado";
+      makeHappy();
+    } else {
+      nivel = "📚 Nivel Aprendiz – puedes repetir el juego para reforzar.";
+      makeThinking();
+    }
+
+    finalSummary.innerHTML = `
+      <p><strong>${nivel}</strong></p>
+      <p>Monedas obtenidas: <strong>${gameState.coins}</strong></p>
+      <p>Respuestas correctas: <strong>${gameState.correct}</strong></p>
+      <p>Respuestas incorrectas: <strong>${gameState.incorrect}</strong></p>
+      <p>Precisión: <strong>${perc}%</strong></p>
+    `;
+    modalFinal.style.display = "flex";
+  }
+
+  btnCloseFinal.addEventListener("click", () => {
+    modalFinal.style.display = "none";
+  });
+
+  btnPlayAgain.addEventListener("click", () => {
+    location.reload();
+  });
+
+  // Inicial
+  updateStats();
+  </script>
+</body>
+</html>
